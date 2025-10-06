@@ -1,0 +1,56 @@
+{
+  "name": "renegade",
+  "version": "1.0.0",
+  "description": "AI-powered writing, detection & humanization platform",
+  "main": "index.js",
+  "scripts": {
+    "dev": "cd client && npm run dev",
+    "build": "npm run client:build",
+    "start": "npm run server:start",
+    "server:dev": "cd server && npm run dev",
+    "server:start": "cd server && npm start",
+    "client:dev": "cd client && npm run dev",
+    "client:build": "cd client && npm run build",
+    "install:all": "npm install && cd server && npm install && cd ../client && npm install",
+    "clean": "rm -rf node_modules server/node_modules client/node_modules server/downloads/* client/dist",
+    "docker:build": "docker-compose build",
+    "docker:up": "docker-compose up",
+    "docker:down": "docker-compose down",
+    "docker:logs": "docker-compose logs -f",
+    "setup": "node scripts/setup.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "ai",
+    "writing",
+    "detection",
+    "humanization",
+    "mern",
+    "ollama",
+    "academic",
+    "content-generation"
+  ],
+  "author": "Renegade Team",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=8.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-username/renegade.git"
+  },
+  "bugs": {
+    "url": "https://github.com/your-username/renegade/issues"
+  },
+  "homepage": "https://github.com/your-username/renegade#readme",
+  "dependencies": {
+    "mammoth": "^1.11.0",
+    "mongodb": "^6.20.0",
+    "pdfjs-dist": "^5.4.296",
+    "react-dropzone": "^14.3.8"
+  }
+}
