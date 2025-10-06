@@ -1,38 +1,87 @@
 import natural from 'natural'
-import compromise from 'compromise'
+import { spawn } from 'child_process'
+import path from 'path'
+import { fileURLToPath } from 'url'
+import fs from 'fs'
 
-// Calculate perplexity using n-gram analysis
-const calculatePerplexity = (text) => {
-  try {
-    const sentences = text.split(/[.!?]+/).filter(s => s.trim().length > 0)
-    if (sentences.length === 0) return 50
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = path.dirname(__filename)
+const serverDir = path.dirname(__dirname) // Go up one level to server directory
 
-    const tokenizer = new natural.WordTokenizer()
-    let totalLogProb = 0
-    let totalTokens = 0
-
-    sentences.forEach(sentence => {
-      const tokens = tokenizer.tokenize(sentence.toLowerCase())
-      if (tokens && tokens.length > 1) {
-        // Simple bigram probability estimation
-        for (let i = 1; i < tokens.length; i++) {
-          // Simplified probability calculation
-          // In a real implementation, you'd use a trained language model
-          const bigramFreq = Math.random() * 0.1 + 0.001 // Placeholder
-          totalLogProb += Math.log(bigramFreq)
-          totalTokens++
+// Call Binoculars Python detector
+const callBinocularsDetector = async (text) => {
+  return new Promise((resolve, reject) => {
+    const pythonScript = path.join(serverDir, 'python-services', 'lightweight_detector.py')
+    console.log('Attempting to call Python script at:', pythonScript)
+    console.log('Python script exists:', fs.existsSync(pythonScript))
+    const pythonProcess = spawn('python', [pythonScript, text])
+    
+    let output = ''
+    let errorOutput = ''
+    
+    pythonProcess.stdout.on('data', (data) => {
+      output += data.toString()
+    })
+    
+    pythonProcess.stderr.on('data', (data) => {
+      errorOutput += data.toString()
+    })
+    
+    pythonProcess.on('close', (code) => {
+      console.log(`Python process exited with code: ${code}`)
+      console.log('Python stdout:', output)
+      console.log('Python stderr:', errorOutput)
+      
+      if (code === 0) {
+        try {
+          const result = JSON.parse(output.trim())
+          console.log('Successfully parsed Python result:', result)
+          resolve(result)
+        } catch (parseError) {
+          console.error('Failed to parse Python output:', parseError.message)
+          reject(new Error(`Failed to parse Python output: ${parseError.message}`))
         }
+      } else {
+        console.error(`Python script failed with code ${code}:`, errorOutput)
+        reject(new Error(`Python script failed with code ${code}: ${errorOutput}`))
       }
     })
-
-    if (totalTokens === 0) return 50
-
-    // Calculate perplexity
-    const avgLogProb = totalLogProb / totalTokens
-    const perplexity = Math.exp(-avgLogProb)
     
-    // Normalize to reasonable range (10-100)
-    return Math.min(Math.max(perplexity * 10, 10), 100)
+    pythonProcess.on('error', (error) => {
+      reject(new Error(`Failed to start Python process: ${error.message}`))
+    })
+  })
+}
+
+// Calculate perplexity using statistical analysis
+const calculatePerplexity = (text) => {
+  try {
+    const tokenizer = new natural.WordTokenizer()
+    const tokens = tokenizer.tokenize(text.toLowerCase())
+    
+    if (!tokens || tokens.length < 10) return 50
+
+    // Build word frequency map
+    const wordFreq = {}
+    const totalWords = tokens.length
+    
+    tokens.forEach(token => {
+      wordFreq[token] = (wordFreq[token] || 0) + 1
+    })
+
+    // Calculate entropy-based perplexity approximation
+    let entropy = 0
+    Object.values(wordFreq).forEach(freq => {
+      const probability = freq / totalWords
+      entropy -= probability * Math.log2(probability)
+    })
+
+    // Convert entropy to perplexity-like score
+    // Higher entropy = more unpredictable = more human-like = higher score
+    const perplexityScore = Math.pow(2, entropy)
+    
+    // Normalize to 10-100 range, where higher values indicate more human-like text
+    return Math.min(Math.max(perplexityScore * 3, 10), 100)
   } catch (error) {
     console.error('Error calculating perplexity:', error)
     return 50 // Default value
@@ -170,23 +219,58 @@ const calculateContextDepth = (text) => {
   }
 }
 
-// Main analysis function
+// Check for AI-typical patterns
+const checkAIPatterns = (text) => {
+  const aiIndicators = [
+    // Overly formal transitions
+    /\b(furthermore|moreover|additionally|consequently|therefore|however)\b/gi,
+    // Perfect grammar patterns
+    /\b(it is important to note|it should be noted|in conclusion|to summarize)\b/gi,
+    // Repetitive sentence starters
+    /^(the|this|these|those|it|there)/gim,
+    // Overly structured lists
+    /(firstly|secondly|thirdly|finally)/gi
+  ]
+  
+  let patternCount = 0
+  aiIndicators.forEach(pattern => {
+    const matches = text.match(pattern)
+    if (matches) patternCount += matches.length
+  })
+  
+  const sentences = text.split(/[.!?]+/).filter(s => s.trim().length > 0)
+  return Math.min(patternCount / sentences.length, 1)
+}
+
+// Main analysis function using Binoculars
 export const analyzeText = async (text) => {
   try {
-    console.log('Analyzing text metrics...')
+    console.log('Analyzing text with Binoculars AI detector...')
     
-    const perplexity = calculatePerplexity(text)
-    const burstiness = calculateBurstiness(text)
-    const repetitionScore = calculateRepetition(text)
-    const vocabularySafety = calculateVocabularySafety(text)
-    const contextDepth = calculateContextDepth(text)
+    // Try to use Binoculars first
+    try {
+      const binocularsResult = await callBinocularsDetector(text)
+      console.log('Binoculars analysis successful')
+      return binocularsResult.metrics
+    } catch (binocularsError) {
+      console.warn('Binoculars failed, falling back to statistical analysis:', binocularsError.message)
+      
+      // Fallback to original statistical methods
+      const perplexity = calculatePerplexity(text)
+      const burstiness = calculateBurstiness(text)
+      const repetitionScore = calculateRepetition(text)
+      const vocabularySafety = calculateVocabularySafety(text)
+      const contextDepth = calculateContextDepth(text)
+      const aiPatterns = checkAIPatterns(text)
 
-    return {
-      perplexity: Math.round(perplexity * 10) / 10,
-      burstiness: Math.round(burstiness * 100) / 100,
-      repetitionScore,
-      vocabularySafety,
-      contextDepth: Math.round(contextDepth * 100) / 100
+      return {
+        perplexity: Math.round(perplexity * 10) / 10,
+        burstiness: Math.round(burstiness * 100) / 100,
+        repetitionScore,
+        vocabularySafety,
+        contextDepth: Math.round(contextDepth * 100) / 100,
+        aiPatterns: Math.round(aiPatterns * 100) / 100
+      }
     }
   } catch (error) {
     console.error('Error in analyzeText:', error)
@@ -196,7 +280,17 @@ export const analyzeText = async (text) => {
       burstiness: 0.5,
       repetitionScore: 'Moderate',
       vocabularySafety: 'Moderate',
-      contextDepth: 0.6
+      contextDepth: 0.6,
+      aiPatterns: 0.3
     }
+  }
+}
+
+// Export Binoculars detector for direct use
+export const getBinocularsAnalysis = async (text) => {
+  try {
+    return await callBinocularsDetector(text)
+  } catch (error) {
+    throw new Error(`Binoculars analysis failed: ${error.message}`)
   }
 }

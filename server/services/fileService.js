@@ -1,6 +1,7 @@
 import PDFDocument from 'pdfkit'
 import { Document, Packer, Paragraph, TextRun } from 'docx'
 import fs from 'fs/promises'
+import { createWriteStream } from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
@@ -35,7 +36,7 @@ const generatePDF = async (content, filename) => {
       })
       
       const filePath = path.join(downloadsDir, `${filename}.pdf`)
-      const stream = fs.createWriteStream(filePath)
+      const stream = createWriteStream(filePath)
       
       doc.pipe(stream)
 

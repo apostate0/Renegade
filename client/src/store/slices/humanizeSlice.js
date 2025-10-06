@@ -6,10 +6,8 @@ export const humanizeContent = createAsyncThunk(
   'humanize/humanizeContent',
   async (text, { rejectWithValue }) => {
     try {
-      const supabaseUrl = process.env.VITE_SUPABASE_URL
-      const response = await axios.post(`${supabaseUrl}/functions/v1/humanize`, { text }, {
+      const response = await axios.post('http://localhost:5000/api/humanize', { text }, {
         headers: {
-          'Authorization': `Bearer ${process.env.VITE_SUPABASE_ANON_KEY}`,
           'Content-Type': 'application/json'
         }
       })
@@ -25,7 +23,9 @@ const humanizeSlice = createSlice({
   initialState: {
     inputText: '',
     humanizedText: '',
-    metricImprovements: null,
+    originalAiScore: null,
+    finalAiScore: null,
+    improvement: null,
     downloadUrls: null,
     loading: false,
     error: null
@@ -36,7 +36,9 @@ const humanizeSlice = createSlice({
     },
     clearResults: (state) => {
       state.humanizedText = ''
-      state.metricImprovements = null
+      state.originalAiScore = null
+      state.finalAiScore = null
+      state.improvement = null
       state.downloadUrls = null
       state.error = null
     },
@@ -53,7 +55,9 @@ const humanizeSlice = createSlice({
       .addCase(humanizeContent.fulfilled, (state, action) => {
         state.loading = false
         state.humanizedText = action.payload.humanized_text
-        state.metricImprovements = action.payload.metric_improvements
+        state.originalAiScore = action.payload.original_ai_score
+        state.finalAiScore = action.payload.final_ai_score
+        state.improvement = action.payload.improvement
         state.downloadUrls = action.payload.download_urls
       })
       .addCase(humanizeContent.rejected, (state, action) => {

@@ -194,36 +194,6 @@ const Detect = () => {
                 </div>
               </div>
 
-              {/* Metrics Breakdown */}
-              <div>
-                <h3 className="text-lg font-semibold mb-4">Detailed Metrics</h3>
-                <div className="space-y-4">
-                  <div className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
-                    <span className="font-medium">Perplexity</span>
-                    <span className="text-primary-600 font-semibold">{results.metrics.perplexity}</span>
-                  </div>
-                  
-                  <div className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
-                    <span className="font-medium">Burstiness</span>
-                    <span className="text-primary-600 font-semibold">{results.metrics.burstiness}</span>
-                  </div>
-                  
-                  <div className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
-                    <span className="font-medium">Context Depth</span>
-                    <span className="text-primary-600 font-semibold">{results.metrics.context_depth}</span>
-                  </div>
-                  
-                  <div className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
-                    <span className="font-medium">Repetition</span>
-                    <span className="text-primary-600 font-semibold">{results.metrics.repetition}</span>
-                  </div>
-                  
-                  <div className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
-                    <span className="font-medium">Vocabulary Safety</span>
-                    <span className="text-primary-600 font-semibold">{results.metrics.vocabulary_safety}</span>
-                  </div>
-                </div>
-              </div>
 
               {/* Suggestions */}
               <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">

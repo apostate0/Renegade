@@ -6,10 +6,8 @@ export const detectContent = createAsyncThunk(
   'detect/detectContent',
   async (text, { rejectWithValue }) => {
     try {
-      const supabaseUrl = process.env.VITE_SUPABASE_URL
-      const response = await axios.post(`${supabaseUrl}/functions/v1/detect`, { text }, {
+      const response = await axios.post('http://localhost:5000/api/detect', { text }, {
         headers: {
-          'Authorization': `Bearer ${process.env.VITE_SUPABASE_ANON_KEY}`,
           'Content-Type': 'application/json'
         }
       })

@@ -6,10 +6,8 @@ export const generateContent = createAsyncThunk(
   'write/generateContent',
   async (formData, { rejectWithValue }) => {
     try {
-      const supabaseUrl = process.env.VITE_SUPABASE_URL
-      const response = await axios.post(`${supabaseUrl}/functions/v1/write`, formData, {
+      const response = await axios.post('http://localhost:5000/api/write', formData, {
         headers: {
-          'Authorization': `Bearer ${process.env.VITE_SUPABASE_ANON_KEY}`,
           'Content-Type': 'application/json'
         }
       })
