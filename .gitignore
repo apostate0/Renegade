@@ -19,6 +19,7 @@ server/dist/
 # Database
 *.db
 *.sqlite
+.server/training-data/
 
 # Logs
 logs/
