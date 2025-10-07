@@ -1,13 +1,17 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { motion } from 'framer-motion'
-import { Search, AlertTriangle, CheckCircle, AlertCircle, Loader, BarChart3 } from 'lucide-react'
+import { Search, AlertTriangle, CheckCircle, AlertCircle, Loader, BarChart3, ThumbsUp, ThumbsDown, MessageSquare } from 'lucide-react'
 import { detectContent, updateInputText, clearResults } from '../store/slices/detectSlice'
 import FileUpload from '../components/FileUpload'
+import axios from 'axios'
 
 const Detect = () => {
   const dispatch = useDispatch()
   const { inputText, results, loading, error } = useSelector(state => state.detect)
+  const [feedbackSubmitted, setFeedbackSubmitted] = useState(false)
+  const [showFeedbackForm, setShowFeedbackForm] = useState(false)
+  const [userScore, setUserScore] = useState('')
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -23,6 +27,40 @@ const Detect = () => {
   const handleClear = () => {
     dispatch(clearResults())
     dispatch(updateInputText(''))
+    setFeedbackSubmitted(false)
+    setShowFeedbackForm(false)
+    setUserScore('')
+  }
+
+  const submitFeedback = async (feedbackType, actualScore = null) => {
+    try {
+      await axios.post('http://localhost:5000/api/training/feedback/detection', {
+        text: inputText,
+        predicted_score: results.ai_probability,
+        user_feedback: feedbackType,
+        actual_score: actualScore,
+        session_id: `session_${Date.now()}`
+      })
+      
+      setFeedbackSubmitted(true)
+      setShowFeedbackForm(false)
+      console.log('Feedback submitted successfully')
+    } catch (error) {
+      console.error('Error submitting feedback:', error)
+    }
+  }
+
+  const handleQuickFeedback = (type) => {
+    submitFeedback(type)
+  }
+
+  const handleDetailedFeedback = () => {
+    const score = parseInt(userScore)
+    if (score >= 0 && score <= 100) {
+      const feedbackType = Math.abs(score - results.ai_probability) < 10 ? 'correct' : 
+                          score > results.ai_probability ? 'too_low' : 'too_high'
+      submitFeedback(feedbackType, score)
+    }
   }
 
   const handleFileTextExtracted = (extractedText) => {
@@ -194,6 +232,87 @@ const Detect = () => {
                 </div>
               </div>
 
+              {/* Feedback Section */}
+              {!feedbackSubmitted ? (
+                <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                  <h4 className="font-semibold text-gray-800 mb-3">Help Improve Our AI Detection</h4>
+                  <p className="text-sm text-gray-600 mb-4">Was this result accurate? Your feedback helps train our AI.</p>
+                  
+                  {!showFeedbackForm ? (
+                    <div className="flex space-x-3">
+                      <motion.button
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.95 }}
+                        onClick={() => handleQuickFeedback('correct')}
+                        className="flex items-center space-x-2 px-4 py-2 bg-green-100 text-green-700 rounded-lg hover:bg-green-200 transition-colors"
+                      >
+                        <ThumbsUp size={16} />
+                        <span>Accurate</span>
+                      </motion.button>
+                      
+                      <motion.button
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.95 }}
+                        onClick={() => handleQuickFeedback('incorrect')}
+                        className="flex items-center space-x-2 px-4 py-2 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition-colors"
+                      >
+                        <ThumbsDown size={16} />
+                        <span>Inaccurate</span>
+                      </motion.button>
+                      
+                      <motion.button
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.95 }}
+                        onClick={() => setShowFeedbackForm(true)}
+                        className="flex items-center space-x-2 px-4 py-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition-colors"
+                      >
+                        <MessageSquare size={16} />
+                        <span>Provide Score</span>
+                      </motion.button>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                          What should the AI probability be? (0-100%)
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          max="100"
+                          value={userScore}
+                          onChange={(e) => setUserScore(e.target.value)}
+                          className="w-32 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                          placeholder="0-100"
+                        />
+                      </div>
+                      <div className="flex space-x-2">
+                        <button
+                          onClick={handleDetailedFeedback}
+                          disabled={!userScore || userScore < 0 || userScore > 100}
+                          className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          Submit Feedback
+                        </button>
+                        <button
+                          onClick={() => setShowFeedbackForm(false)}
+                          className="px-4 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                  <div className="flex items-center space-x-2">
+                    <CheckCircle className="text-green-600" size={20} />
+                    <span className="font-medium text-green-800">Thank you for your feedback!</span>
+                  </div>
+                  <p className="text-sm text-green-600 mt-1">Your input helps improve our AI detection accuracy.</p>
+                </div>
+              )}
 
               {/* Suggestions */}
               <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">

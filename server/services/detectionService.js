@@ -3,6 +3,7 @@ import { spawn } from 'child_process'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import fs from 'fs'
+import { getAdaptiveAdjustments } from './trainingService.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -286,10 +287,34 @@ export const analyzeText = async (text) => {
   }
 }
 
-// Export Binoculars detector for direct use
+// Export Binoculars detector for direct use with adaptive learning
 export const getBinocularsAnalysis = async (text) => {
   try {
-    return await callBinocularsDetector(text)
+    const rawResult = await callBinocularsDetector(text)
+    
+    // Apply adaptive adjustments based on training data
+    try {
+      const textLength = text.length
+      const textComplexity = text.split(/[.!?]+/).length // Simple complexity measure
+      const adjustments = await getAdaptiveAdjustments(textLength, textComplexity)
+      
+      if (adjustments.adjustment !== 0 && adjustments.confidence > 0.3) {
+        const adjustedScore = Math.max(0, Math.min(100, rawResult.ai_probability + adjustments.adjustment))
+        console.log(`Applied adaptive adjustment: ${adjustments.adjustment} (confidence: ${adjustments.confidence})`)
+        
+        return {
+          ...rawResult,
+          ai_probability: Math.round(adjustedScore),
+          raw_score: rawResult.ai_probability,
+          adjustment_applied: adjustments.adjustment,
+          adjustment_confidence: adjustments.confidence
+        }
+      }
+    } catch (adjustmentError) {
+      console.warn('Failed to apply adaptive adjustments:', adjustmentError.message)
+    }
+    
+    return rawResult
   } catch (error) {
     throw new Error(`Binoculars analysis failed: ${error.message}`)
   }

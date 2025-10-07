@@ -9,6 +9,7 @@ import writeRoutes from './routes/write.js'
 import detectRoutes from './routes/detect.js'
 import humanizeRoutes from './routes/humanize.js'
 import exportRoutes from './routes/export.js'
+import trainingRoutes from './routes/training.js'
 
 // Import Supabase service
 import { initializeDatabase } from './services/supabaseService.js'
@@ -50,6 +51,7 @@ app.use('/api/write', writeRoutes)
 app.use('/api/detect', detectRoutes)
 app.use('/api/humanize', humanizeRoutes)
 app.use('/api/export', exportRoutes)
+app.use('/api/training', trainingRoutes)
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
